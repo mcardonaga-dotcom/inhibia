@@ -10,6 +10,7 @@ import streamlit as st
 from streamlit_image_coordinates import streamlit_image_coordinates
 
 from analisis_cmi import ajustar_4pl, calcular_cmi, modelo_4pl
+from informes import informe_cmi, informe_halos, informe_ufc
 from analisis_halos import analizar_placa, dibujar_halos, interpretar
 from colonias_ml import contar_colonias_ml, modelo_disponible
 from conteo_ufc import (contar_colonias, corregir_con_clic, dibujar_resultado, dividir_colonia,
@@ -192,8 +193,20 @@ elif modulo == "Dosis-respuesta (CMI)":
                       "R2": resultado["r2"]})
     filas.update({"umbral_pct": umbral, "unidad": unidad})
     reporte = pd.DataFrame({"parametro": list(filas.keys()), "valor": list(filas.values())})
-    st.download_button("Descargar reporte (CSV)", reporte.to_csv(index=False),
+    # Informe en PDF con los mismos resultados (informes.py)
+    avisos_pdf = list(avisos)
+    if resultado is not None and (not np.isfinite(e["h"]) or e["h"] > 0.5 * abs(p["h"])):
+        avisos_pdf.append("La pendiente de Hill tiene un error muy grande (faltan concentraciones en la "
+                          "zona de caída); la CMI sigue siendo válida porque se lee de los datos.")
+    origen = archivo.name if fuente == "Subir mi propio CSV" else fuente
+    pdf = informe_cmi(origen, unidad, umbral, texto_cmi, list(x), list(y),
+                      p if resultado is not None else None, e if resultado is not None else None,
+                      resultado["r2"] if resultado is not None else None, modelo_4pl, avisos_pdf)
+    c1, c2 = st.columns(2)
+    c1.download_button("Descargar reporte (CSV)", reporte.to_csv(index=False),
                        file_name="reporte_cmi.csv", mime="text/csv")
+    c2.download_button("Descargar informe (PDF)", pdf, file_name="informe_cmi.pdf",
+                       mime="application/pdf")
 
 elif modulo == "Conteo de UFC":
     st.header("Conteo de UFC")
@@ -357,11 +370,19 @@ elif modulo == "Conteo de UFC":
         "valor": [n, n_auto, n_divididas, len(removidas), len(agregadas), volumen_ul, f"1e-{exponente}", ufc,
                   sensibilidad, diam_min, usar_rf],
     })
-    c1, c2 = st.columns(2)
+    origen = archivo.name if fuente == "Subir mi propia foto" else fuente
+    ajustes = {"Sensibilidad": sensibilidad, "Tamaño mínimo de colonia": f"{diam_min} % del radio de la placa",
+               "Separar colonias pegadas": "Sí" if separar else "No",
+               "Random Forest": "Sí" if usar_rf else "No"}
+    pdf = informe_ufc(origen, foto, n, n_auto, n_divididas, len(removidas), len(agregadas),
+                      volumen_ul, exponente, ufc, conteo_experto, ajustes)
+    c1, c2, c3 = st.columns(3)
     c1.download_button("Descargar resumen (CSV)", resumen.to_csv(index=False),
                        file_name="reporte_ufc.csv", mime="text/csv")
     c2.download_button("Descargar tabla de colonias (CSV)", tabla.to_csv(index=False),
                        file_name="colonias.csv", mime="text/csv")
+    c3.download_button("Descargar informe (PDF)", pdf, file_name="informe_ufc.pdf",
+                       mime="application/pdf")
 
 elif modulo == "Halos de inhibición":
     st.header("Halos de inhibición (difusión en disco)")
@@ -525,5 +546,12 @@ elif modulo == "Halos de inhibición":
                "Enterobacterales tomados del dataset SIRscan. Medición validada contra SIRscan "
                "(3511 discos): error mediano ≈ 1,3 mm; revisa siempre los halos de las esquinas y bordes.")
 
-    st.download_button("Descargar resultados (CSV)", tabla.to_csv(index=False).encode("utf-8"),
+    origen = archivo.name if fuente == "Subir mi propia foto" else fuente
+    ajustes = {"Diámetro del disco": f"{diam_disco:g} mm", "Forma de la placa": forma,
+               "Discos en cuadrícula": "Sí" if cuadricula else "No"}
+    pdf = informe_halos(origen, foto, tabla, resultado["px_por_mm"], ajustes)
+    c1, c2 = st.columns(2)
+    c1.download_button("Descargar resultados (CSV)", tabla.to_csv(index=False).encode("utf-8"),
                        file_name="halos_resultados.csv", mime="text/csv")
+    c2.download_button("Descargar informe (PDF)", pdf, file_name="informe_halos.pdf",
+                       mime="application/pdf")

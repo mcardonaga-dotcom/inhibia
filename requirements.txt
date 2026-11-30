@@ -8,3 +8,5 @@ joblib
 opencv-python-headless
 plotly
 streamlit-image-coordinates>=0.4
+fpdf2>=2.7
+matplotlib
