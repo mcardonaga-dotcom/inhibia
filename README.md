@@ -4,7 +4,7 @@
 
 Aplicación web (Streamlit) que automatiza tres análisis de rutina en microbiología: la concentración mínima inhibitoria a partir de curvas dosis-respuesta, el conteo de unidades formadoras de colonias en fotografías de placas y la lectura de antibiogramas por difusión en disco. Cada módulo se validó con datos públicos y frente a mediciones de referencia.
 
-**Usar la app:** [ENLACE DE STREAMLIT CLOUD]
+**Usar la app:** https://inhibia.streamlit.app/
 
 Proyecto final del curso *Fundamentos de programación para ciencias biológicas*, Universidad Nacional de Colombia, sede Medellín (2026).
 
@@ -91,7 +91,7 @@ Como referencia, el sistema comercial ADAGIO reporta 81,4 % de concordancia cate
 Requiere Python 3.10 o superior.
 
 ```bash
-git clone https://github.com/USUARIO/inhibia.git
+git clone https://github.com/mcardonaga-dotcom/inhibia.git
 cd inhibia
 pip install -r requirements.txt
 streamlit run app.py
