@@ -1,0 +1,10 @@
+streamlit>=1.40
+numpy
+pandas
+scipy
+scikit-image
+scikit-learn==1.9.1
+joblib
+opencv-python-headless
+plotly
+streamlit-image-coordinates>=0.4

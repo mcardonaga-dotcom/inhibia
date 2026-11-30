@@ -1,0 +1,27 @@
+# Entorno de Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Configuración local de los editores
+.idea/
+.vscode/
+
+# Datasets grandes: se descargan de su fuente original (ver README)
+datos/halos_zenodo/
+datos/makrai/
+datos/agar_prueba/
+datos/agar_completo/
+datos/caltech*/
+datos/liu_2023/
+datos/halos_sirscan/tablas/
+datos/halos_sirscan/*.xlsx
+datos/halos_sirscan/todas/
+
+# Resultados que generan los scripts de evaluación
+resultados_*.csv
+caracteristicas_*.csv
+
+# Copias de seguridad de los modelos sin comprimir
+respaldo_modelos/
