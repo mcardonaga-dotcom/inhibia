@@ -210,6 +210,43 @@ def informe_ufc(origen, foto_rgb, n_final, n_auto, divididas, quitadas, agregada
     return bytes(pdf.output())
 
 
+def _figura_perfil(tabla):
+    ##
+    # Misma gráfica del perfil de susceptibilidad de la app, dibujada con matplotlib para el PDF.
+    # Devuelve la imagen PNG como bytes.
+    ##
+    colores = {"S": "#2E8B57", "I": "#E0A030", "R": "#C0392B"}
+    validos = tabla["halo_mm"].dropna()
+    x_max = max(40.0, (validos.max() + 5) if len(validos) else 40.0)
+    n = len(tabla)
+    fig, ax = plt.subplots(figsize=(8, 0.9 + 0.32 * n), dpi=150)
+    for k, f in enumerate(tabla.itertuples()):
+        r_mm, s_mm = f.corte_R_mm, f.corte_S_mm
+        if r_mm is not None and s_mm is not None and not (np.isnan(r_mm) or np.isnan(s_mm)):
+            for x0, x1, cat in [(0, r_mm, "R"), (r_mm, s_mm, "I"), (s_mm, x_max, "S")]:
+                if x1 > x0:
+                    ax.add_patch(plt.Rectangle((x0, k - 0.45), x1 - x0, 0.9, color=colores[cat],
+                                               alpha=0.15, lw=0))
+        if f.halo_mm is not None and not np.isnan(f.halo_mm):
+            cat = f.interpretacion if isinstance(f.interpretacion, str) else None
+            ax.barh(k, f.halo_mm, height=0.5, color=colores.get(cat, "#9E9E9E"))
+            ax.text(f.halo_mm + 0.5, k, f"{f.halo_mm:.1f} mm" + (f" · {cat}" if cat else ""),
+                    va="center", fontsize=7)
+    ax.set_yticks(range(n))
+    ax.set_yticklabels([f"{d}. {a}" for d, a in zip(tabla["disco"], tabla["antibiotico"])], fontsize=7)
+    ax.set_ylim(n - 0.5, -0.5)
+    ax.set_xlim(0, x_max + 6)
+    ax.set_xlabel("Diámetro del halo (mm)", fontsize=8)
+    ax.tick_params(axis="x", labelsize=7)
+    for lado in ("top", "right"):
+        ax.spines[lado].set_visible(False)
+    fig.tight_layout()
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png")
+    plt.close(fig)
+    return buf.getvalue()
+
+
 # ------------------------------------------------------------------ Halos
 def informe_halos(origen, foto_rgb, tabla, px_por_mm, ajustes=None):
     ##
@@ -232,7 +269,8 @@ def informe_halos(origen, foto_rgb, tabla, px_por_mm, ajustes=None):
                   else f"R < {f['corte_R_mm']:g} · S ≥ {f['corte_S_mm']:g}")
         halo = "—" if f["halo_mm"] is None or np.isnan(f["halo_mm"]) else f"{f['halo_mm']:.1f}"
         filas.append([f["disco"], f["antibiotico"], halo, cortes,
-                      f["interpretacion"] or "—", "Sí" if f["corregido_a_mano"] else "No"])
+                      f["interpretacion"] if isinstance(f["interpretacion"], str) else "—",
+                      "Sí" if f["corregido_a_mano"] else "No"])
     pdf.tabla(filas, encabezado=["Disco", "Antibiótico", "Halo (mm)", "Puntos de corte (mm)",
                                  "S/I/R", "Corregido a mano"],
               anchos=(14, 30, 22, 50, 16, 30))
@@ -241,6 +279,14 @@ def informe_halos(origen, foto_rgb, tabla, px_por_mm, ajustes=None):
              f"{conteo.get('I', 0)} · Resistentes (R): {conteo.get('R', 0)}. "
              "S: halo ≥ corte S; R: halo < corte R; I: entre los dos. Puntos de corte EUCAST tomados "
              "del dataset SIRscan (principalmente Enterobacterales); verificar para otros organismos.")
+
+    pdf.seccion("Perfil de susceptibilidad")
+    alto_mm = min(200, 25 + 7 * len(tabla))
+    if pdf.get_y() + alto_mm > pdf.h - 25:
+        pdf.add_page()
+    pdf.image(io.BytesIO(_figura_perfil(tabla)), x=pdf.l_margin, w=pdf.w - 2 * pdf.l_margin)
+    pdf.nota("Franjas de fondo: zona R (roja), I (amarilla) y S (verde) según los puntos de corte de cada "
+             "antibiótico; discos sin puntos de corte en gris.")
 
     if ajustes:
         pdf.seccion("Ajustes")

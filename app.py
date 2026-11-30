@@ -546,6 +546,48 @@ elif modulo == "Halos de inhibición":
                "Enterobacterales tomados del dataset SIRscan. Medición validada contra SIRscan "
                "(3511 discos): error mediano ≈ 1,3 mm; revisa siempre los halos de las esquinas y bordes.")
 
+    # ---------- 6. Perfil de susceptibilidad ----------
+    # Una barra por disco (largo = diámetro del halo) sobre franjas con las zonas R / I / S de
+    # cada antibiótico. Muestra de un vistazo la categoría y qué tan cerca del punto de corte
+    # quedó cada halo (los que están en el borde son los que más fácil cambian de categoría).
+    st.subheader("Perfil de susceptibilidad")
+    colores = {"S": "#2E8B57", "I": "#E0A030", "R": "#C0392B"}
+    halos_validos = tabla["halo_mm"].dropna()
+    x_max = max(40.0, (halos_validos.max() + 5) if len(halos_validos) else 40.0)
+    fig_perfil = go.Figure()
+    etiquetas_y = [f"{d}. {a}" if a != "(sin asignar)" else f"{d}. (sin asignar)"
+                   for d, a in zip(tabla["disco"], tabla["antibiotico"])]
+    for k, fila in enumerate(tabla.itertuples()):
+        r_mm, s_mm = fila.corte_R_mm, fila.corte_S_mm
+        if r_mm is not None and s_mm is not None and not (pd.isna(r_mm) or pd.isna(s_mm)):
+            # franjas de fondo: R (de 0 al corte R), I (entre los cortes) y S (del corte S en adelante)
+            for x0, x1, cat in [(0, r_mm, "R"), (r_mm, s_mm, "I"), (s_mm, x_max, "S")]:
+                if x1 > x0:
+                    fig_perfil.add_shape(type="rect", x0=x0, x1=x1, y0=k - 0.45, y1=k + 0.45,
+                                         fillcolor=colores[cat], opacity=0.15, line_width=0, layer="below")
+    for cat, nombre in [("S", "Sensible (S)"), ("I", "Exposición aumentada (I)"), ("R", "Resistente (R)"),
+                        (None, "Sin puntos de corte")]:
+        filas_cat = [(k, f) for k, f in enumerate(tabla.itertuples())
+                     if (f.interpretacion if isinstance(f.interpretacion, str) else None) == cat
+                     and not pd.isna(f.halo_mm)]
+        if not filas_cat:
+            continue
+        fig_perfil.add_trace(go.Bar(
+            x=[f.halo_mm for _, f in filas_cat], y=[k for k, _ in filas_cat], orientation="h",
+            name=nombre, marker_color=colores.get(cat, "#9E9E9E"), width=0.5,
+            text=[f"{f.halo_mm:.1f} mm" + (f" · {cat}" if cat else "") for _, f in filas_cat],
+            textposition="outside", cliponaxis=False))
+    fig_perfil.add_vline(x=diam_disco, line_dash="dot", line_color="gray",
+                         annotation_text="disco", annotation_position="top")
+    fig_perfil.update_layout(
+        height=90 + 32 * len(tabla), barmode="overlay", margin=dict(t=30, b=40),
+        xaxis=dict(title="Diámetro del halo (mm)", range=[0, x_max + 6]),
+        yaxis=dict(tickvals=list(range(len(tabla))), ticktext=etiquetas_y, autorange="reversed"),
+        legend=dict(orientation="h", y=-0.15 if len(tabla) > 8 else -0.3))
+    st.plotly_chart(fig_perfil, width="stretch")
+    st.caption("Franjas de fondo: zona R (roja), I (amarilla) y S (verde) según los puntos de corte de cada "
+               "antibiótico. Los discos sin antibiótico asignado aparecen en gris y sin franjas.")
+
     origen = archivo.name if fuente == "Subir mi propia foto" else fuente
     ajustes = {"Diámetro del disco": f"{diam_disco:g} mm", "Forma de la placa": forma,
                "Discos en cuadrícula": "Sí" if cuadricula else "No"}

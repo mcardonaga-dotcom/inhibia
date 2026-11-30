@@ -385,7 +385,8 @@ def interpretar(diametro, corte_R, corte_S):
     # Categoría EUCAST: S si el halo >= corte S; R si el halo < corte R; si no, I
     # (I = "sensible con exposición aumentada").
     ##
-    if diametro is None or corte_R is None or corte_S is None:
+    # Sin dato (None o NaN, que es como pandas guarda una celda vacía) no hay categoría
+    if any(v is None or (isinstance(v, float) and np.isnan(v)) for v in (diametro, corte_R, corte_S)):
         return None
     if diametro >= corte_S:
         return "S"
