@@ -128,7 +128,10 @@ elif modulo == "Dosis-respuesta (CMI)":
             st.warning("El modelo 4PL no logró ajustarse a estos datos. Se muestra solo la CMI.")
 
     # ---------- 5. Resultados en tarjetas ----------
-    if cmi is not None:
+    if cmi is not None and cmi == x.min():
+        # Si ya la concentración más baja inhibe, la CMI real puede ser aún menor
+        texto_cmi = f"≤ {cmi} {unidad}"
+    elif cmi is not None:
         texto_cmi = f"{cmi} {unidad}"
     else:
         texto_cmi = f"> {x.max()} {unidad}"
@@ -422,7 +425,10 @@ elif modulo == "Halos de inhibición":
     alto, ancho = imagen.shape[:2]
 
     # Si cambia la foto o los ajustes, se empieza de nuevo; si no, se conservan las correcciones
-    clave = f"{fuente}|{diam_disco}|{forma}|{cuadricula}"
+    # La clave incluye el nombre y tamaño de la foto subida: si se sube otra foto, se empieza
+    # de nuevo (antes se conservaban las medidas de la foto anterior y la tabla no cuadraba)
+    foto_id = f"{archivo.name}|{archivo.size}" if fuente == "Subir mi propia foto" else ""
+    clave = f"{fuente}|{foto_id}|{diam_disco}|{forma}|{cuadricula}"
     if st.session_state.get("halos_clave") != clave:
         antibioticos, referencias = [], []
         for x, y, _ in resultado["discos"]:
