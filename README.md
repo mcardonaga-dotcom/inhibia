@@ -2,7 +2,7 @@
 
 **Plataforma de análisis de antagonismo y respuesta antimicrobiana**
 
-Aplicación web (Streamlit) que automatiza tres análisis de rutina en microbiología: la concentración mínima inhibitoria a partir de curvas dosis-respuesta, el conteo de unidades formadoras de colonias en fotografías de placas y la lectura de antibiogramas por difusión en disco. Cada módulo se validó con datos públicos y frente a mediciones de referencia.
+Aplicación web (Streamlit) que automatiza tres análisis de rutina en microbiología: la concentración mínima inhibitoria a partir de curvas dosis-respuesta, el conteo de unidades formadoras de colonias en fotografías de placas y la lectura de antibiogramas por difusión en disco. Cada módulo se validó con datos públicos y frente a mediciones de referencia, permite la corrección manual de los resultados y genera un informe en PDF.
 
 **Usar la app:** https://inhibia.streamlit.app/
 
@@ -66,6 +66,8 @@ donde *abajo* y *arriba* son las mesetas de crecimiento, IC₅₀ es la concentr
 
 **Interpretación:** cada diámetro se clasifica como sensible (S), sensible con exposición aumentada (I) o resistente (R) según los puntos de corte de EUCAST. El usuario puede corregir cualquier halo con un clic sobre la imagen o editando la tabla de resultados.
 
+**Perfil de susceptibilidad:** los resultados se presentan en una gráfica de barras (diámetro de cada halo) sobre las zonas R, I y S de cada antibiótico, que muestra la categoría y la distancia de cada halo a su punto de corte.
+
 **Validación:**
 
 | Conjunto de datos | Discos | Error absoluto mediano | Dentro de ±3 mm | Concordancia S/I/R |
@@ -76,6 +78,10 @@ donde *abajo* y *arriba* son las mesetas de crecimiento, IC₅₀ es la concentr
 Como referencia, el sistema comercial ADAGIO reporta 81,4 % de concordancia categórica en modo automático (PMC4938495). Se evaluaron modelos de aprendizaje automático (Random Forest, *gradient boosting*) para corregir el diámetro, pero no superaron a la medición por reglas, por lo que no se incluyeron.
 
 ---
+
+## Informes
+
+Cada módulo permite descargar los resultados en CSV y un informe en PDF con los datos de entrada, los parámetros usados, los resultados (incluidas las correcciones manuales), las figuras y una descripción breve del método.
 
 ## Limitaciones
 
@@ -105,7 +111,8 @@ streamlit run app.py
 | `analisis_cmi.py`, `validacion.py` | Ajuste 4PL, cálculo de la CMI y validación del archivo de entrada |
 | `conteo_ufc.py`, `placa_ml.py`, `colonias_ml.py` | Segmentación de colonias y modelos Random Forest |
 | `analisis_halos.py` | Detección de discos y medición de halos |
-| `modelo_placa.joblib`, `modelo_colonias.joblib` | Modelos entrenados |
+| `informes.py` | Generación de los informes en PDF |
+| `modelo_placa.joblib`, `modelo_colonias.joblib` | Modelos entrenados (comprimidos con `comprimir_modelos.py`) |
 | `preparar_*.py`, `entrenar_*.py`, `evaluar_*.py` | Preparación de datos, entrenamiento y evaluación (requieren descargar los conjuntos de datos completos) |
 | `datos/` | Datos de ejemplo que usa la app |
 
